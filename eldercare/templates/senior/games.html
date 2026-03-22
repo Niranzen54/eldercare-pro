@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Brain Games — ElderCare{% endblock %}
+{% block page_title %}🎮 Brain Fitness Games{% endblock %}
+{% block content %}
+<div class="games-intro">
+  <div class="gi-text">
+    <h2>Keep Your Mind Sharp! 🧠</h2>
+    <p>These fun games help improve memory, concentration and reaction time.</p>
+  </div>
+  <div class="gi-stats">
+    <div class="gs-item"><span>{{ scores|length }}</span><small>Games Played</small></div>
+    <div class="gs-item"><span>{{ scores[0]['score'] if scores else '—' }}</span><small>Latest Score</small></div>
+  </div>
+</div>
+
+<div class="games-grid">
+  <!-- MEMORY MATCH GAME -->
+  <div class="game-card">
+    <div class="game-card-header"><h3>🃏 Memory Match</h3><span class="game-badge">Memory</span></div>
+    <p class="game-desc">Find matching pairs of cards. Tests short-term memory and concentration.</p>
+    <div id="memoryGame" class="memory-grid"></div>
+    <div class="game-controls">
+      <button class="btn-primary" onclick="startMemoryGame()">Start Game</button>
+      <span class="game-score">Score: <strong id="memScore">0</strong> | Time: <strong id="memTime">0s</strong></span>
+    </div>
+  </div>
+
+  <!-- REACTION TIME GAME -->
+  <div class="game-card">
+    <div class="game-card-header"><h3>⚡ Reaction Test</h3><span class="game-badge">Reflexes</span></div>
+    <p class="game-desc">Tap the green circle as fast as you can. Tests your reaction speed.</p>
+    <div id="reactionArea" class="reaction-area">
+      <div id="reactionTarget" class="reaction-target inactive" onclick="recordReaction()">
+        <span id="reactText">Press START</span>
+      </div>
+    </div>
+    <div class="game-controls">
+      <button class="btn-primary" onclick="startReaction()">Start Test</button>
+      <span class="game-score">Avg: <strong id="reactAvg">—</strong> ms</span>
+    </div>
+  </div>
+
+  <!-- NUMBER SEQUENCE -->
+  <div class="game-card">
+    <div class="game-card-header"><h3>🔢 Number Sequence</h3><span class="game-badge">Focus</span></div>
+    <p class="game-desc">Remember the sequence of numbers shown. Builds working memory.</p>
+    <div class="sequence-display" id="seqDisplay">
+      <span id="seqNumbers" class="seq-numbers">Press START</span>
+    </div>
+    <div id="seqInput" class="seq-input" style="display:none">
+      <input type="text" id="seqAnswer" placeholder="Enter the numbers you saw..." class="big-input">
+      <button class="btn-primary" onclick="checkSequence()">Check Answer</button>
+    </div>
+    <div class="game-controls">
+      <button class="btn-primary" onclick="startSequence()">Start Game</button>
+      <span class="game-score">Level: <strong id="seqLevel">1</strong> | Score: <strong id="seqScore">0</strong></span>
+    </div>
+  </div>
+</div>
+
+<!-- RECENT SCORES -->
+{% if scores %}
+<div class="dash-card" style="margin-top:20px">
+  <div class="dash-card-header"><h3>📊 Recent Scores</h3></div>
+  <div class="score-list">
+    {% for s in scores %}
+    <div class="score-row">
+      <span class="sr-game">{{ {'memory':'🃏 Memory Match','reaction':'⚡ Reaction Test','sequence':'🔢 Sequence'}[s['game_type']] if s['game_type'] in ['memory','reaction','sequence'] else s['game_type'] }}</span>
+      <span class="sr-score">Score: {{ s['score'] }}</span>
+      {% if s['reaction_time'] %}<span class="sr-rt">⚡ {{ s['reaction_time'] }}ms</span>{% endif %}
+      <span class="sr-date">{{ s['timestamp'][:10] }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ─── MEMORY GAME ───────────────────────────────────────────────
+const emojis = ['🌺','🌻','🌸','🌼','🍎','🍊','🍋','🍇'];
+let memCards = [], memFlipped = [], memMatched = 0, memStartTime, memScoreVal = 0;
+
+function startMemoryGame() {
+  const board = document.getElementById('memoryGame');
+  const deck  = [...emojis,...emojis].sort(() => Math.random()-.5);
+  memFlipped=[]; memMatched=0; memScoreVal=0; memStartTime=Date.now();
+  document.getElementById('memScore').textContent='0';
+  board.innerHTML='';
+  board.style.display='grid';
+  deck.forEach((em,i) => {
+    const card = document.createElement('div');
+    card.className='memory-card';
+    card.dataset.emoji=em; card.dataset.idx=i;
+    card.textContent='?';
+    card.onclick=()=>flipCard(card);
+    board.appendChild(card);
+  });
+  startTimer();
+}
+let memTimerInt;
+function startTimer() {
+  clearInterval(memTimerInt);
+  const t0=Date.now();
+  memTimerInt=setInterval(()=>{ document.getElementById('memTime').textContent=Math.floor((Date.now()-t0)/1000)+'s'; },1000);
+}
+function flipCard(card) {
+  if(card.classList.contains('flipped')||card.classList.contains('matched')||memFlipped.length>=2) return;
+  card.classList.add('flipped'); card.textContent=card.dataset.emoji;
+  memFlipped.push(card);
+  if(memFlipped.length===2) {
+    setTimeout(()=>{
+      if(memFlipped[0].dataset.emoji===memFlipped[1].dataset.emoji) {
+        memFlipped.forEach(c=>c.classList.add('matched'));
+        memMatched++; memScoreVal+=10;
+        document.getElementById('memScore').textContent=memScoreVal;
+        if(memMatched===emojis.length) { clearInterval(memTimerInt); saveScore('memory',memScoreVal,null); alert('🎉 Well done! All pairs found!'); }
+      } else { memFlipped.forEach(c=>{ c.classList.remove('flipped'); c.textContent='?'; }); }
+      memFlipped=[];
+    },700);
+  }
+}
+
+// ─── REACTION GAME ─────────────────────────────────────────────
+let reactTimes=[], reactActive=false, reactTimeout;
+function startReaction() {
+  clearTimeout(reactTimeout);
+  reactTimes=[]; document.getElementById('reactAvg').textContent='—';
+  const t=document.getElementById('reactionTarget');
+  t.className='reaction-target waiting'; document.getElementById('reactText').textContent='Wait...';
+  reactActive=false;
+  const delay=1000+Math.random()*4000;
+  reactTimeout=setTimeout(()=>{ t.className='reaction-target active'; document.getElementById('reactText').textContent='TAP NOW!'; reactActive=true; reactStart=Date.now(); },delay);
+}
+let reactStart;
+function recordReaction() {
+  if(!reactActive) {
+    clearTimeout(reactTimeout);
+    document.getElementById('reactText').textContent='Too early!';
+    document.getElementById('reactionTarget').className='reaction-target inactive';
+    return;
+  }
+  const rt=Date.now()-reactStart; reactTimes.push(rt); reactActive=false;
+  const t=document.getElementById('reactionTarget');
+  t.className='reaction-target inactive'; document.getElementById('reactText').textContent=rt+'ms!';
+  const avg=Math.round(reactTimes.reduce((a,b)=>a+b,0)/reactTimes.length);
+  document.getElementById('reactAvg').textContent=avg;
+  if(reactTimes.length>=3) saveScore('reaction', Math.round(1000/avg*10), avg);
+  setTimeout(()=>{ if(reactTimes.length<5) startReaction(); },1000);
+}
+
+// ─── SEQUENCE GAME ─────────────────────────────────────────────
+let seqLevel=1, seqCurrent=[], seqScoreVal=0;
+function startSequence() {
+  seqCurrent=[];
+  for(let i=0;i<seqLevel+2;i++) seqCurrent.push(Math.floor(Math.random()*9)+1);
+  document.getElementById('seqNumbers').textContent=seqCurrent.join(' - ');
+  document.getElementById('seqInput').style.display='none';
+  document.getElementById('seqAnswer').value='';
+  setTimeout(()=>{
+    document.getElementById('seqNumbers').textContent='???';
+    document.getElementById('seqInput').style.display='flex';
+  }, 2000+seqLevel*500);
+}
+function checkSequence() {
+  const ans=document.getElementById('seqAnswer').value.trim();
+  const correct=seqCurrent.join('');
+  const entered=ans.replace(/\D/g,'');
+  if(entered===correct) {
+    seqScoreVal+=seqLevel*10; seqLevel++;
+    document.getElementById('seqScore').textContent=seqScoreVal;
+    document.getElementById('seqLevel').textContent=seqLevel;
+    alert('✅ Correct! Great memory!'); saveScore('sequence',seqScoreVal,null);
+    document.getElementById('seqAnswer').value='';
+    startSequence();
+  }
+  else {
+    alert(`❌ Incorrect. The sequence was: ${seqCurrent.join(' - ')}`);
+    seqLevel=1; seqScoreVal=0;
+    document.getElementById('seqScore').textContent=0;
+    document.getElementById('seqLevel').textContent=1;
+    document.getElementById('seqInput').style.display='none';
+    document.getElementById('seqNumbers').textContent='Press START';
+    document.getElementById('seqAnswer').value='';
+  }
+}
+
+function saveScore(type, score, rt) {
+  fetch('/api/cognitive/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_type:type,score,reaction_time:rt})});
+}
+</script>
+{% endblock %}

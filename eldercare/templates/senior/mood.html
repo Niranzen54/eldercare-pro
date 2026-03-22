@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My Mood — ElderCare{% endblock %}
+{% block page_title %}😊 Mood Journal{% endblock %}
+{% block content %}
+<div class="page-grid-2">
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>Log Today's Mood</h3></div>
+    <form method="POST" class="mood-form">
+      <p class="mood-question">How are you feeling right now?</p>
+      <div class="mood-scale mood-scale-lg">
+        {% for score, emoji, label in [(1,'😢','Very Sad'),(2,'😔','Sad'),(3,'😐','Neutral'),(4,'🙂','Good'),(5,'😄','Great!')] %}
+        <label class="mood-option">
+          <input type="radio" name="score" value="{{ score }}" required>
+          <span class="mood-emoji-lg">{{ emoji }}</span>
+          <span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="form-group">
+        <label>Tell us more (optional)</label>
+        <textarea name="note" rows="3" placeholder="What's on your mind today?"></textarea>
+      </div>
+      <button type="submit" class="btn-primary">Save Mood</button>
+    </form>
+  </div>
+
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>📈 Recent Mood History</h3></div>
+    {% if history %}
+    <div class="mood-history">
+      {% for m in history %}
+      <div class="mood-hist-item">
+        <span class="mhi-emoji">{{ ['','😢','😔','😐','🙂','😄'][m['score']] }}</span>
+        <div class="mhi-info">
+          <span class="mhi-label">{{ ['','Very Sad','Sad','Neutral','Good','Great!'][m['score']] }}</span>
+          {% if m['voice_note'] %}<p class="mhi-note">{{ m['voice_note'][:80] }}</p>{% endif %}
+        </div>
+        <span class="mhi-date">{{ m['timestamp'][:10] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">No mood history yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

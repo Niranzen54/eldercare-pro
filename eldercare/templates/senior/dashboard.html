@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard — ElderCare{% endblock %}
+{% block page_title %}Good {{ 'Morning' if now.hour < 12 else ('Afternoon' if now.hour < 17 else 'Evening') }}, {{ session.get('name','').split()[0] }} 👋{% endblock %}
+
+{% block content %}
+<!-- SOS BUTTON -->
+<div class="sos-bar">
+  <button class="sos-btn" id="sosBtn" onmousedown="startSOS()" onmouseup="cancelSOS()" ontouchstart="startSOS()" ontouchend="cancelSOS()">
+    <span class="sos-icon">🆘</span>
+    <span class="sos-text">HOLD 3 SECONDS FOR EMERGENCY</span>
+    <div class="sos-progress" id="sosProgress"></div>
+  </button>
+</div>
+
+<!-- DAILY QUOTE -->
+<div class="welcome-hero mb-3">
+  <div class="welcome-text">
+    <h2>Daily Inspiration</h2>
+    <p class="welcome-quote">"{{ quote }}"</p>
+  </div>
+</div>
+
+
+<!-- ADHERENCE + VITALS STRIP -->
+<div class="metrics-strip">
+  <div class="metric-card metric-adherence">
+    <div class="metric-icon">💊</div>
+    <div class="metric-body">
+      <div class="metric-val">{{ adherence }}%</div>
+      <div class="metric-label">Medication Adherence (7-day)</div>
+    </div>
+    <div class="gauge-ring">
+      <svg viewBox="0 0 36 36" class="gauge-svg">
+        <circle cx="18" cy="18" r="15.9" fill="none" class="gauge-track" stroke-width="3"/>
+        <circle cx="18" cy="18" r="15.9" fill="none" stroke="{{ '#22d3a0' if adherence >= 85 else ('#facc15' if adherence >= 70 else '#f43f5e') }}" stroke-width="3"
+          stroke-dasharray="{{ adherence }} {{ 100 - adherence }}" stroke-dashoffset="25" transform="rotate(-90 18 18)"/>
+      </svg>
+    </div>
+  </div>
+
+  {% if vitals %}
+  <div class="metric-card metric-hr">
+    <div class="metric-icon">🫀</div>
+    <div class="metric-body">
+      <div class="metric-val">{{ vitals['heart_rate'] or '—' }} <span class="metric-unit">bpm</span></div>
+      <div class="metric-label">Heart Rate</div>
+    </div>
+  </div>
+  <div class="metric-card metric-bp">
+    <div class="metric-icon">🩸</div>
+    <div class="metric-body">
+      <div class="metric-val">{{ vitals['bp_systolic'] or '—' }}/{{ vitals['bp_diastolic'] or '—' }}</div>
+      <div class="metric-label">Blood Pressure (mmHg)</div>
+    </div>
+  </div>
+  <div class="metric-card metric-spo2">
+    <div class="metric-icon">🫁</div>
+    <div class="metric-body">
+      <div class="metric-val">{{ vitals['spo2'] or '—' }}<span class="metric-unit">%</span></div>
+      <div class="metric-label">SpO₂ Oxygen Level</div>
+    </div>
+  </div>
+  {% else %}
+  <div class="metric-card" style="grid-column: span 3; opacity:0.6;">
+    <div class="metric-icon">📊</div>
+    <div class="metric-body">
+      <div class="metric-val">No vitals recorded yet</div>
+      <div class="metric-label"><a href="{{ url_for('senior_vitals') }}" style="color:var(--accent)">Log your vitals →</a></div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- MAIN GRID -->
+<div class="dashboard-grid">
+
+  <!-- MEDICATIONS TODAY -->
+  <div class="dash-card">
+    <div class="dash-card-header">
+      <h3>💊 Today's Medications</h3>
+      <a href="{{ url_for('senior_medications') }}" class="card-link">View All →</a>
+    </div>
+    {% if meds %}
+    <div class="med-timeline">
+      {% for med in meds %}
+      <div class="med-item {{ 'med-taken' if med['taken_today'] else 'med-pending' }}">
+        <div class="med-pill-icon">💊</div>
+        <div class="med-info">
+          <div class="med-name">{{ med['name'] }}</div>
+          <div class="med-detail">{{ med['dosage'] }} · {{ med['schedule'].title() }}</div>
+        </div>
+        <div class="med-status">
+          {% if med['taken_today'] %}
+            <span class="status-badge status-taken">✓ Taken</span>
+          {% else %}
+            <form method="POST" action="{{ url_for('senior_medications') }}" style="display:inline">
+              <input type="hidden" name="med_id" value="{{ med['id'] }}">
+              <button type="submit" class="btn-take">Mark Taken</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">No medications scheduled. Your caregiver will add them.</div>
+    {% endif %}
+  </div>
+
+  <!-- MOOD CHECK-IN -->
+  <div class="dash-card">
+    <div class="dash-card-header">
+      <h3>😊 Today's Mood Check-In</h3>
+      <a href="{{ url_for('senior_mood') }}" class="card-link">History →</a>
+    </div>
+    {% if mood %}
+    <div class="mood-display">
+      <div class="mood-emoji-big">{{ ['','😢','😔','😐','🙂','😄'][mood['score']] }}</div>
+      <div class="mood-recorded">Mood recorded today: {{ ['','Very Sad','Sad','Neutral','Good','Great!'][mood['score']] }}</div>
+      <div class="mood-time">{{ mood['timestamp'][:16] }}</div>
+    </div>
+    {% else %}
+    <form method="POST" action="{{ url_for('senior_mood') }}" class="mood-form">
+      <p class="mood-question">How are you feeling today?</p>
+      <div class="mood-scale">
+        <label><input type="radio" name="score" value="1" required><span class="mood-emoji" data-score="1">😢</span><small>Very Sad</small></label>
+        <label><input type="radio" name="score" value="2"><span class="mood-emoji" data-score="2">😔</span><small>Sad</small></label>
+        <label><input type="radio" name="score" value="3"><span class="mood-emoji" data-score="3">😐</span><small>Neutral</small></label>
+        <label><input type="radio" name="score" value="4"><span class="mood-emoji" data-score="4">🙂</span><small>Good</small></label>
+        <label><input type="radio" name="score" value="5"><span class="mood-emoji" data-score="5">😄</span><small>Great!</small></label>
+      </div>
+      <div class="form-group" id="moodNoteGroup" style="display:none">
+        <textarea name="note" placeholder="Tell us what's on your mind... (optional)" rows="2"></textarea>
+      </div>
+      <button type="submit" class="btn-primary">Record Mood</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <!-- UPCOMING APPOINTMENT -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>📅 Upcoming Appointment</h3></div>
+    {% if appt %}
+    <div class="appt-card">
+      <div class="appt-icon">🩺</div>
+      <div class="appt-info">
+        <div class="appt-title">{{ appt['title'] }}</div>
+        <div class="appt-doctor">Dr. {{ appt['doctor_name'] }}</div>
+        <div class="appt-date">📅 {{ appt['appointment_date'][:16] }}</div>
+      </div>
+      <span class="status-badge status-scheduled">Scheduled</span>
+    </div>
+    {% else %}
+    <div class="empty-state">No upcoming appointments. Your doctor will schedule one.</div>
+    {% endif %}
+  </div>
+
+  <!-- QUICK LINKS -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>⚡ Quick Actions</h3></div>
+    <div class="quick-grid">
+      <a href="{{ url_for('senior_vitals') }}" class="quick-btn qb-vitals"><span>🫀</span>Log Vitals</a>
+      <a href="{{ url_for('senior_mood') }}" class="quick-btn qb-mood"><span>😊</span>Log Mood</a>
+      <a href="{{ url_for('senior_sleep') }}" class="quick-btn qb-sleep"><span>😴</span>Log Sleep</a>
+      <a href="{{ url_for('senior_activity') }}" class="quick-btn qb-activity"><span>🏃</span>Log Activity</a>
+      <a href="{{ url_for('senior_games') }}" class="quick-btn qb-games"><span>🎮</span>Brain Games</a>
+      <a href="{{ url_for('senior_profile') }}" class="quick-btn qb-profile"><span>👤</span>My Profile</a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let sosTimer = null, sosInterval = null, sosFill = 0;
+
+function startSOS() {
+  sosFill = 0;
+  const btn  = document.getElementById('sosBtn');
+  const prog = document.getElementById('sosProgress');
+  btn.classList.add('sos-active');
+  sosInterval = setInterval(() => {
+    sosFill += (100/30);
+    prog.style.width = sosFill + '%';
+    if (sosFill >= 100) { clearInterval(sosInterval); triggerSOS(); }
+  }, 100);
+}
+
+function cancelSOS() {
+  clearInterval(sosInterval);
+  document.getElementById('sosBtn').classList.remove('sos-active');
+  document.getElementById('sosProgress').style.width = '0';
+}
+
+function triggerSOS() {
+  document.getElementById('sosBtn').classList.add('sos-triggered');
+  navigator.geolocation.getCurrentPosition(pos => {
+    fetch('/senior/sos', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({lat: pos.coords.latitude, lng: pos.coords.longitude})
+    }).then(r => r.json()).then(d => {
+      alert('🆘 SOS SENT! Help is on the way. Your caregiver has been notified.');
+    });
+  }, () => {
+    fetch('/senior/sos', {method:'POST',headers:{'Content-Type':'application/json'},body:'{"lat":"","lng":""}'});
+    alert('🆘 SOS SENT! Help is on the way.');
+  });
+}
+
+// Show note textarea on sad mood selection
+document.querySelectorAll('input[name=score]').forEach(r => {
+  r.addEventListener('change', () => {
+    const grp = document.getElementById('moodNoteGroup');
+    if (grp) grp.style.display = parseInt(r.value) <= 2 ? 'block' : 'none';
+  });
+});
+</script>
+{% endblock %}

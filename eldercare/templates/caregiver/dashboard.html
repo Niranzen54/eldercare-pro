@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Caregiver Dashboard — ElderCare{% endblock %}
+{% block page_title %}👨‍👩‍👧 Caregiver Dashboard{% endblock %}
+{% block content %}
+
+<!-- ALERT BANNER FOR SOS -->
+{% for alert in sos %}
+{% if alert['status'] == 'triggered' %}
+<div class="sos-alert-banner">
+  <span class="sab-icon">🚨</span>
+  <div class="sab-info">
+    <strong>SOS ALERT!</strong> {{ alert['patient_name'] }} triggered an emergency at {{ alert['triggered_at'][:16] }}
+    {% if alert['location_lat'] %}
+      · <a href="https://maps.google.com/?q={{ alert['location_lat'] }},{{ alert['location_lng'] }}" target="_blank" class="sab-map">📍 View Location</a>
+    {% endif %}
+  </div>
+  <button class="btn-ack" onclick="ackSOS({{ alert['id'] }}, this)">Acknowledge</button>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- PATIENT CARDS -->
+<div class="section-label-lg">My Seniors ({{ patients|length }})</div>
+{% if patients %}
+<div class="patient-cards-grid">
+  {% for p in patients %}
+  <div class="patient-card {{ 'patient-sos' if p['active_sos'] else '' }}">
+    <div class="pc-header">
+      <div class="pc-avatar">{{ p['name'][0].upper() }}</div>
+      <div class="pc-info">
+        <div class="pc-name">{{ p['name'] }}</div>
+        <div class="pc-phone">📱 {{ p['phone'] }}</div>
+      </div>
+      <div class="pc-status-dot {{ 'dot-online' if p['active_sos'] else 'dot-ok' }}"></div>
+    </div>
+    <div class="pc-metrics">
+      <div class="pcm-item">
+        <span>{{ ['','😢','😔','😐','🙂','😄'][p['latest_mood'] or 3] }}</span>
+        <small>Latest Mood</small>
+      </div>
+      <div class="pcm-item">
+        <span>{{ p['latest_hr'] or '—' }}</span>
+        <small>Heart Rate</small>
+      </div>
+      <div class="pcm-item {{ 'pcm-alert' if p['active_sos'] }}">
+        <span>{{ '🚨' if p['active_sos'] else '✅' }}</span>
+        <small>{{ 'SOS Active!' if p['active_sos'] else 'All Good' }}</small>
+      </div>
+    </div>
+    <a href="{{ url_for('caregiver_patient', pid=p['id']) }}" class="btn-view-patient">View Full Report →</a>
+  </div>
+  {% endfor %}
+  <div class="patient-card patient-card-add">
+    <a href="{{ url_for('caregiver_link_patient') }}">
+      <span class="add-icon">+</span>
+      <span>Link a Senior</span>
+    </a>
+  </div>
+</div>
+{% else %}
+<div class="empty-hero">
+  <div class="eh-icon">👴</div>
+  <h3>No seniors linked yet</h3>
+  <p>Link a senior's account to start monitoring their health</p>
+  <a href="{{ url_for('caregiver_link_patient') }}" class="btn-primary">Link a Senior →</a>
+</div>
+{% endif %}
+
+<!-- NOTIFICATIONS -->
+<div class="dash-card" style="margin-top:24px">
+  <div class="dash-card-header">
+    <h3>🔔 Notifications ({{ unread }} unread)</h3>
+    <button class="card-link" onclick="markAllRead()">Mark All Read</button>
+  </div>
+  {% if notifs %}
+  <div class="notif-list">
+    {% for n in notifs %}
+    <div class="notif-item notif-{{ n['type'] }} {{ 'notif-unread' if not n['read'] }}">
+      <span class="ni-icon">{{ '🚨' if n['type']=='critical' else ('⚠️' if n['type']=='warning' else '💬') }}</span>
+      <div class="ni-body">
+        <div class="ni-msg">{{ n['message'] }}</div>
+        <div class="ni-time">{{ n['timestamp'][:16] }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">No notifications yet.</div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function ackSOS(id, btn) {
+  fetch('/caregiver/acknowledge_sos/'+id, {method:'POST'}).then(()=>{
+    btn.closest('.sos-alert-banner').remove();
+  });
+}
+function markAllRead() {
+  fetch('/caregiver/notifications/read', {method:'POST'}).then(()=>{
+    document.querySelectorAll('.notif-unread').forEach(n=>n.classList.remove('notif-unread'));
+    document.getElementById('notifBadge').style.display='none';
+  });
+}
+</script>
+{% endblock %}

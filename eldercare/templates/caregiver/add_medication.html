@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Add Medication — ElderCare{% endblock %}
+{% block page_title %}💊 Add Medication{% endblock %}
+{% block content %}
+<div class="form-page-card">
+  <h2>Add New Medication</h2>
+  <p>Add a medication to your senior's daily schedule.</p>
+  <form method="POST" class="form-card">
+    <div class="form-group">
+      <label>Select Senior</label>
+      <select name="patient_id" required>
+        {% for p in patients %}<option value="{{ p['id'] }}">{{ p['name'] }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group"><label>Medication Name</label><input type="text" name="name" placeholder="e.g. Amlodipine" required></div>
+    <div class="form-group"><label>Dosage</label><input type="text" name="dosage" placeholder="e.g. 5mg, 1 tablet"></div>
+    <div class="form-group">
+      <label>Schedule</label>
+      <select name="schedule">
+        <option value="morning">🌅 Morning</option>
+        <option value="afternoon">☀️ Afternoon</option>
+        <option value="evening">🌙 Evening</option>
+        <option value="night">🌃 Night</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Additional Notes</label><textarea name="notes" placeholder="e.g. Take with food, avoid grapefruit" rows="2"></textarea></div>
+    <div class="form-row">
+      <button type="submit" class="btn-primary">Add Medication →</button>
+      <a href="{{ url_for('caregiver_dashboard') }}" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

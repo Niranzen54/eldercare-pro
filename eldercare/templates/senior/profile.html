@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}My Profile — ElderCare{% endblock %}
+{% block page_title %}👤 My Profile{% endblock %}
+{% block content %}
+<div class="page-grid-2">
+  <div class="dash-card">
+    <div class="profile-avatar-section">
+      <div class="profile-avatar-big">{{ user['name'][0].upper() }}</div>
+      <div class="profile-basic">
+        <h2>{{ user['name'] }}</h2>
+        <div class="profile-role-badge">👴 Senior Patient</div>
+        <div class="profile-phone">📱 {{ user['phone'] }}</div>
+        {% if user['dob'] %}<div class="profile-dob">🎂 Born: {{ user['dob'] }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="profile-details">
+      {% if user['blood_group'] %}
+      <div class="pd-item"><span class="pd-icon">🩸</span><span class="pd-label">Blood Group</span><span class="pd-val">{{ user['blood_group'] }}</span></div>
+      {% endif %}
+      {% if user['allergies'] %}
+      <div class="pd-item allergy"><span class="pd-icon">⚠️</span><span class="pd-label">Allergies</span><span class="pd-val">{{ user['allergies'] }}</span></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>My Care Team</h3></div>
+    <div class="care-team">
+      {% if caregiver %}
+      <div class="team-member">
+        <div class="tm-avatar">{{ caregiver['name'][0].upper() }}</div>
+        <div class="tm-info">
+          <div class="tm-name">{{ caregiver['name'] }}</div>
+          <div class="tm-role">👨‍👩‍👧 Caregiver / Family</div>
+          <div class="tm-phone">📱 {{ caregiver['phone'] }}</div>
+        </div>
+        <span class="status-badge status-taken">Linked</span>
+      </div>
+      {% else %}
+      <div class="empty-state">No caregiver linked yet.</div>
+      {% endif %}
+
+      {% if doctor %}
+      <div class="team-member">
+        <div class="tm-avatar">{{ doctor['name'][0].upper() }}</div>
+        <div class="tm-info">
+          <div class="tm-name">{{ doctor['name'] }}</div>
+          <div class="tm-role">🩺 Doctor</div>
+          <div class="tm-phone">📱 {{ doctor['phone'] }}</div>
+        </div>
+        <span class="status-badge status-scheduled">Linked</span>
+      </div>
+      {% else %}
+      <div class="empty-state" style="margin-top:12px">No doctor linked yet.</div>
+      {% endif %}
+    </div>
+
+    <div class="dash-card-header" style="margin-top:24px"><h3>Emergency Information</h3></div>
+    <div class="emergency-info">
+      <div class="ei-item">
+        <span class="ei-icon">🩸</span>
+        <span>Blood Group: <strong>{{ user['blood_group'] or 'Not set' }}</strong></span>
+      </div>
+      <div class="ei-item">
+        <span class="ei-icon">⚠️</span>
+        <span>Allergies: <strong>{{ user['allergies'] or 'None recorded' }}</strong></span>
+      </div>
+      <div class="ei-item">
+        <span class="ei-icon">📱</span>
+        <span>Emergency Contact: <strong>{{ user['emergency_contact'] or 'Your caregiver' }}</strong></span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-brand-icon">❤️</div>
+      <div>
+        <h1>ElderCare <span>Pro</span></h1>
+        <p>Join thousands of families caring better</p>
+      </div>
+    </div>
+    <div class="auth-features">
+      <div class="af-item"><span>👴</span><p>Senior — personal health dashboard</p></div>
+      <div class="af-item"><span>👨‍👩‍👧</span><p>Caregiver — monitor loved ones</p></div>
+      <div class="af-item"><span>🩺</span><p>Doctor — manage patient health remotely</p></div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Create Account</h2>
+      <p class="auth-sub">Fill in the details to get started</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat,msg in messages %}
+          <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" class="auth-form">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="name" placeholder="Your full name" required>
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" name="phone" placeholder="10-digit mobile number" required>
+        </div>
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input type="date" name="dob">
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select name="role" required>
+            <option value="senior">👴 Senior (Patient)</option>
+            <option value="caregiver">👨‍👩‍👧 Caregiver / Family Member</option>
+            <option value="doctor">🩺 Doctor / Medical Professional</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Create a strong password" required>
+        </div>
+        <button type="submit" class="btn-primary full-width">Create Account →</button>
+      </form>
+      <p class="auth-footer">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

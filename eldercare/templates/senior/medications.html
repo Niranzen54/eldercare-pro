@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Medications — ElderCare{% endblock %}
+{% block page_title %}💊 My Medications{% endblock %}
+{% block content %}
+<div class="dash-card">
+  <div class="dash-card-header"><h3>Today's Medication Schedule</h3></div>
+  {% set periods = [('morning','🌅 Morning'),('afternoon','☀️ Afternoon'),('evening','🌙 Evening'),('night','🌃 Night')] %}
+  {% for period_key, period_label in periods %}
+    {% set period_meds = meds | selectattr('schedule','equalto',period_key) | list %}
+    {% if period_meds %}
+    <div class="med-period">
+      <div class="med-period-label">{{ period_label }}</div>
+      <div class="med-cards">
+        {% for med in period_meds %}
+        <div class="med-card {{ 'med-card-taken' if med['taken_today'] else '' }}">
+          <div class="med-card-pill">💊</div>
+          <div class="med-card-info">
+            <div class="med-card-name">{{ med['name'] }}</div>
+            <div class="med-card-dose">{{ med['dosage'] }}</div>
+            {% if med['notes'] %}<div class="med-card-note">{{ med['notes'] }}</div>{% endif %}
+          </div>
+          <div class="med-card-action">
+            {% if med['taken_today'] %}
+              <div class="taken-check">✓ Taken</div>
+            {% else %}
+              <form method="POST">
+                <input type="hidden" name="med_id" value="{{ med['id'] }}">
+                <button type="submit" class="btn-take-big">Mark Taken ✓</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  {% endfor %}
+  {% if not meds %}<div class="empty-state">No medications scheduled yet. Your caregiver will add them.</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Link Senior — ElderCare{% endblock %}
+{% block page_title %}🔗 Link a Senior{% endblock %}
+{% block content %}
+<div class="form-page-card">
+  <div class="link-icon">🔗</div>
+  <h2>Link a Senior's Account</h2>
+  <p>Enter the senior's phone number to link and monitor their health dashboard.</p>
+  <form method="POST" class="form-card">
+    <div class="form-group">
+      <label>Senior's Phone Number</label>
+      <input type="tel" name="phone" placeholder="Enter the senior's registered phone" required class="big-input">
+    </div>
+    <div class="demo-hint">💡 Demo: Use <strong>9876543210</strong> (Rajesh Kumar)</div>
+    <div class="form-row">
+      <button type="submit" class="btn-primary">Link Senior →</button>
+      <a href="{{ url_for('caregiver_dashboard') }}" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

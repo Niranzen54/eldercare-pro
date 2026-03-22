@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}{{ patient['name'] }} EHR — ElderCare{% endblock %}
+{% block page_title %}🗂️ {{ patient['name'] }} — Electronic Health Record{% endblock %}
+{% block content %}
+
+<!-- PATIENT HEADER -->
+<div class="ehr-header-card">
+  <div class="ehr-avatar">{{ patient['name'][0].upper() }}</div>
+  <div class="ehr-basic">
+    <h2>{{ patient['name'] }}</h2>
+    <div class="ehr-meta">
+      <span>📱 {{ patient['phone'] }}</span>
+      {% if patient['dob'] %}<span>🎂 {{ patient['dob'] }}</span>{% endif %}
+      {% if patient['blood_group'] %}<span>🩸 {{ patient['blood_group'] }}</span>{% endif %}
+      {% if patient['allergies'] %}<span class="allergy-tag">⚠️ Allergies: {{ patient['allergies'] }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="ehr-adherence">
+    <div class="adh-circle" style="--pct:{{ adherence }}">
+      <span>{{ adherence }}%</span>
+      <small>Adherence</small>
+    </div>
+  </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div class="dashboard-grid">
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>🫀 Vitals Trend (30 days)</h3></div>
+    <canvas id="vitalsChart" height="180"></canvas>
+  </div>
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>😊 Mood Trend (30 days)</h3></div>
+    <canvas id="moodChart" height="180"></canvas>
+  </div>
+</div>
+
+<!-- ACTIONS + MEDS + NOTES GRID -->
+<div class="dashboard-grid">
+
+  <!-- PRESCRIBE MEDICATION -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>💊 Current Medications & Prescribe</h3></div>
+    {% if meds %}
+    <div class="med-list-compact" style="margin-bottom:16px">
+      {% for m in meds %}
+      <div class="mlc-item">
+        <span class="mlc-name">{{ m['name'] }}</span>
+        <span class="mlc-dose">{{ m['dosage'] }}</span>
+        <span class="mlc-sched pill-sched">{{ m['schedule'].title() }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <details class="action-panel">
+      <summary class="btn-secondary">➕ Add New Prescription</summary>
+      <form method="POST" action="{{ url_for('doctor_prescribe', pid=patient['id']) }}" class="inline-form">
+        <div class="form-group"><label>Medication Name</label><input type="text" name="name" placeholder="e.g. Metformin" required></div>
+        <div class="form-group"><label>Dosage</label><input type="text" name="dosage" placeholder="e.g. 500mg"></div>
+        <div class="form-group">
+          <label>Schedule</label>
+          <select name="schedule">
+            <option value="morning">Morning</option>
+            <option value="afternoon">Afternoon</option>
+            <option value="evening">Evening</option>
+            <option value="night">Night</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Notes</label><textarea name="notes" rows="2" placeholder="Instructions for patient/caregiver"></textarea></div>
+        <button type="submit" class="btn-primary">Prescribe Medication</button>
+      </form>
+    </details>
+  </div>
+
+  <!-- CLINICAL NOTES -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>📋 Clinical Notes</h3></div>
+    <form method="POST" action="{{ url_for('doctor_add_note', pid=patient['id']) }}" class="inline-form">
+      <div class="form-group"><label>Diagnosis / Observation</label><input type="text" name="diagnosis" placeholder="e.g. Hypertension Stage 1, stable"></div>
+      <div class="form-group"><label>Clinical Note</label><textarea name="note" rows="3" placeholder="Enter your clinical observations..." required></textarea></div>
+      <button type="submit" class="btn-primary">Save Note</button>
+    </form>
+    {% if notes %}
+    <div class="notes-list">
+      {% for n in notes %}
+      <div class="note-item">
+        <div class="note-meta">
+          <span class="note-date">{{ n['created_at'][:16] }}</span>
+          {% if n['diagnosis'] %}<span class="note-diag">{{ n['diagnosis'] }}</span>{% endif %}
+        </div>
+        <div class="note-text">{{ n['note'] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- SCHEDULE APPOINTMENT -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>📅 Schedule Appointment</h3></div>
+    <form method="POST" action="{{ url_for('doctor_schedule_appt', pid=patient['id']) }}" class="inline-form">
+      <div class="form-group"><label>Title</label><input type="text" name="title" placeholder="e.g. Monthly Check-up" value="Monthly Check-up"></div>
+      <div class="form-group"><label>Date & Time</label><input type="datetime-local" name="appointment_date" required></div>
+      <div class="form-group"><label>Notes</label><textarea name="notes" rows="2" placeholder="Preparation instructions for patient"></textarea></div>
+      <button type="submit" class="btn-primary">Schedule Appointment</button>
+    </form>
+  </div>
+
+  <!-- COGNITIVE SCORES -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>🎮 Cognitive Assessment Scores</h3></div>
+    {% if cog %}
+    <div class="cog-list">
+      {% for c in cog %}
+      <div class="cog-row">
+        <span class="cr-game">{{ c['game_type'].title() if c['game_type'] else 'Game' }}</span>
+        <span class="cr-score">Score: <strong>{{ c['score'] }}</strong></span>
+        {% if c['reaction_time'] %}<span class="cr-rt">⚡ {{ c['reaction_time'] }}ms</span>{% endif %}
+        <span class="cr-date">{{ c['timestamp'][:10] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">No cognitive game data yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- SLEEP SUMMARY -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>😴 Sleep Data (14 days)</h3></div>
+    {% if sleep %}
+    <canvas id="sleepChart" height="150"></canvas>
+    {% else %}
+    <div class="empty-state">No sleep data recorded.</div>
+    {% endif %}
+  </div>
+
+  <!-- ACTIVITY -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>🏃 Activity Logs (14 days)</h3></div>
+    {% if activity %}
+    <canvas id="actChart" height="150"></canvas>
+    {% else %}
+    <div class="empty-state">No activity data recorded.</div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Vitals chart
+const vitalsRaw = {{ vitals_json | safe }};
+const vLabels = vitalsRaw.slice().reverse().map(v => v.date ? v.date.slice(5) : '');
+new Chart(document.getElementById('vitalsChart'), {
+  type:'line',
+  data:{labels:vLabels, datasets:[
+    {label:'HR', data:vitalsRaw.slice().reverse().map(v=>v.hr), borderColor:'#f43f5e', tension:0.4, fill:false},
+    {label:'BP Sys', data:vitalsRaw.slice().reverse().map(v=>v.bp), borderColor:'#4f9cf9', tension:0.4, fill:false}
+  ]},
+  options:{plugins:{legend:{labels:{color:'#2C3531'}}},scales:{x:{ticks:{color:'#6A736E'}},y:{ticks:{color:'#6A736E'}}}}
+});
+
+// Mood chart
+const moodsRaw = {{ moods_json | safe }};
+new Chart(document.getElementById('moodChart'), {
+  type:'line',
+  data:{labels:moodsRaw.slice().reverse().map(m=>m.date?m.date.slice(5):''),
+        datasets:[{label:'Mood',data:moodsRaw.slice().reverse().map(m=>m.score||0),borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,0.15)',tension:0.4,fill:true}]},
+  options:{plugins:{legend:{labels:{color:'#2C3531'}}},scales:{x:{ticks:{color:'#6A736E'}},y:{min:0,max:5,ticks:{color:'#6A736E'}}}}
+});
+
+// Sleep chart
+{% if sleep %}
+const sleepRaw = {{ sleep | tojson }};
+new Chart(document.getElementById('sleepChart'),{
+  type:'bar',
+  data:{labels:sleepRaw.slice().reverse().map(s=>s.log_date||''),
+        datasets:[{label:'Hours',data:sleepRaw.slice().reverse().map(s=>s.duration_hours||0),backgroundColor:'rgba(124,106,245,0.6)',borderColor:'#7c6af5',borderWidth:1}]},
+  options:{plugins:{legend:{labels:{color:'#2C3531'}}},scales:{x:{ticks:{color:'#6A736E'}},y:{ticks:{color:'#6A736E'},max:12}}}
+});
+{% endif %}
+
+// Activity chart
+{% if activity %}
+const actRaw = {{ activity | tojson }};
+new Chart(document.getElementById('actChart'),{
+  type:'bar',
+  data:{labels:actRaw.slice().reverse().map(a=>a.log_date||''),
+        datasets:[{label:'Steps',data:actRaw.slice().reverse().map(a=>a.steps||0),backgroundColor:'rgba(79,156,249,0.6)'}]},
+  options:{plugins:{legend:{labels:{color:'#2C3531'}}},scales:{x:{ticks:{color:'#6A736E'}},y:{ticks:{color:'#6A736E'}}}}
+});
+{% endif %}
+</script>
+{% endblock %}

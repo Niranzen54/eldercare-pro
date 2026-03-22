@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Doctor Dashboard — ElderCare{% endblock %}
+{% block page_title %}🩺 Clinical Dashboard{% endblock %}
+{% block content %}
+
+<!-- SOS ALERTS FOR PATIENTS -->
+{% for alert in sos %}
+<div class="sos-alert-banner">
+  <span class="sab-icon">🚨</span>
+  <div class="sab-info"><strong>PATIENT SOS:</strong> {{ alert['patient_name'] }} — {{ alert['triggered_at'][:16] }}</div>
+</div>
+{% endfor %}
+
+<!-- STATS STRIP -->
+<div class="metrics-strip">
+  <div class="metric-card"><div class="metric-icon">👥</div><div class="metric-body"><div class="metric-val">{{ patients|length }}</div><div class="metric-label">Total Patients</div></div></div>
+  <div class="metric-card"><div class="metric-icon">📅</div><div class="metric-body"><div class="metric-val">{{ today_appts|length }}</div><div class="metric-label">Appointments Today</div></div></div>
+  <div class="metric-card"><div class="metric-icon">🚨</div><div class="metric-body"><div class="metric-val">{{ sos|length }}</div><div class="metric-label">Active SOS Alerts</div></div></div>
+  <div class="metric-card"><div class="metric-icon">🔔</div><div class="metric-body"><div class="metric-val">{{ notifs|length }}</div><div class="metric-label">Unread Notifications</div></div></div>
+</div>
+
+<!-- TODAY'S APPOINTMENTS -->
+{% if today_appts %}
+<div class="dash-card" style="margin-bottom:20px">
+  <div class="dash-card-header"><h3>📅 Today's Appointments</h3></div>
+  <div class="appt-list">
+    {% for a in today_appts %}
+    <div class="appt-row">
+      <span class="ar-time">🕐 {{ a['appointment_date'][11:16] }}</span>
+      <span class="ar-patient">{{ a['patient_name'] }}</span>
+      <span class="ar-title">{{ a['title'] }}</span>
+      <a href="{{ url_for('doctor_patient', pid=a['patient_id']) }}" class="btn-sm">View Records →</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- PATIENT LIST -->
+<div class="section-label-lg">Patient Roster ({{ patients|length }})</div>
+{% if patients %}
+<div class="patient-cards-grid">
+  {% for p in patients %}
+  <div class="patient-card {{ 'patient-critical' if p['latest_bp'] and p['latest_bp']|int > 160 else '' }}">
+    <div class="pc-header">
+      <div class="pc-avatar">{{ p['name'][0].upper() }}</div>
+      <div class="pc-info">
+        <div class="pc-name">{{ p['name'] }}</div>
+        <div class="pc-phone">📱 {{ p['phone'] }}</div>
+      </div>
+      {% set mood = p['latest_mood'] or 3 %}
+      <div class="pc-mood-badge {{ 'mood-critical' if mood <= 2 else ('mood-ok' if mood >= 4 else 'mood-neutral') }}">
+        {{ ['','😢','😔','😐','🙂','😄'][mood|int] }}
+      </div>
+    </div>
+    <div class="pc-metrics">
+      <div class="pcm-item">
+        <span>{{ p['latest_hr'] or '—' }}</span>
+        <small>HR (bpm)</small>
+      </div>
+      <div class="pcm-item {{ 'pcm-alert' if p['latest_bp'] and p['latest_bp']|int > 160 }}">
+        <span>{{ p['latest_bp'] or '—' }}</span>
+        <small>BP Sys</small>
+      </div>
+      <div class="pcm-item">
+        <span>{{ ['','😢','😔','😐','🙂','😄'][(p['latest_mood'] or 3)|int] }}</span>
+        <small>Mood</small>
+      </div>
+    </div>
+    <a href="{{ url_for('doctor_patient', pid=p['id']) }}" class="btn-view-patient">View EHR & Records →</a>
+  </div>
+  {% endfor %}
+  <div class="patient-card patient-card-add">
+    <a href="{{ url_for('doctor_link_patient') }}">
+      <span class="add-icon">+</span>
+      <span>Add Patient</span>
+    </a>
+  </div>
+</div>
+{% else %}
+<div class="empty-hero">
+  <div class="eh-icon">👥</div>
+  <h3>No patients added yet</h3>
+  <p>Add patients to start monitoring and managing their health records.</p>
+  <a href="{{ url_for('doctor_link_patient') }}" class="btn-primary">Add First Patient →</a>
+</div>
+{% endif %}
+{% endblock %}

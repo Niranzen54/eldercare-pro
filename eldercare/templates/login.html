@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-brand-icon">❤️</div>
+      <div>
+        <h1>ElderCare <span>Pro</span></h1>
+        <p>Compassionate care, powered by technology</p>
+      </div>
+    </div>
+    <div class="auth-features">
+      <div class="af-item"><span>🫀</span><p>Real-time health monitoring</p></div>
+      <div class="af-item"><span>💊</span><p>Smart medication management</p></div>
+      <div class="af-item"><span>🧠</span><p>Mental health & cognitive tracking</p></div>
+      <div class="af-item"><span>🚨</span><p>One-touch emergency SOS</p></div>
+    </div>
+    <div class="auth-quote">"Preserving dignity, one day at a time."</div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Welcome Back</h2>
+      <p class="auth-sub">Sign in to your ElderCare account</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat,msg in messages %}
+          <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" class="auth-form">
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" name="phone" placeholder="Enter your phone number" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Enter your password" required>
+        </div>
+        <button type="submit" class="btn-primary full-width">Sign In →</button>
+      </form>
+
+      <div class="auth-divider"><span>Demo Accounts</span></div>
+      <div class="demo-accounts">
+        <div class="demo-card" onclick="fillDemo('9876543210','senior123')">
+          <div class="demo-role">👴 Senior</div>
+          <div class="demo-creds">9876543210 / senior123</div>
+        </div>
+        <div class="demo-card" onclick="fillDemo('9876543211','caregiver123')">
+          <div class="demo-role">👨‍👩‍👧 Caregiver</div>
+          <div class="demo-creds">9876543211 / caregiver123</div>
+        </div>
+        <div class="demo-card" onclick="fillDemo('9876543212','doctor123')">
+          <div class="demo-role">🩺 Doctor</div>
+          <div class="demo-creds">9876543212 / doctor123</div>
+        </div>
+      </div>
+
+      <p class="auth-footer">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+    </div>
+  </div>
+</div>
+<script>
+function fillDemo(phone, pass) {
+  document.querySelector('input[name=phone]').value = phone;
+  document.querySelector('input[name=password]').value = pass;
+}
+</script>
+{% endblock %}

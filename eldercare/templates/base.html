@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}ElderCare Pro{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="role-{{ session.get('role','guest') }}">
+
+
+{% if session.get('user_id') %}
+<!-- SIDEBAR NAV -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">❤️</div>
+    <div class="brand-text">
+      <span class="brand-name">ElderCare</span>
+      <span class="brand-pro">PRO</span>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar">{{ session.get('name','?')[0].upper() }}</div>
+    <div class="user-info">
+      <div class="user-name">{{ session.get('name') }}</div>
+      <div class="user-role">{{ session.get('role','').title() }}</div>
+    </div>
+  </div>
+
+  <ul class="sidebar-nav">
+    {% if session.get('role') == 'senior' %}
+      <li><a href="{{ url_for('senior_dashboard') }}" class="{% if request.endpoint=='senior_dashboard' %}active{% endif %}"><span class="nav-icon">🏠</span>Dashboard</a></li>
+      <li><a href="{{ url_for('senior_medications') }}" class="{% if request.endpoint=='senior_medications' %}active{% endif %}"><span class="nav-icon">💊</span>Medications</a></li>
+      <li><a href="{{ url_for('senior_mood') }}" class="{% if request.endpoint=='senior_mood' %}active{% endif %}"><span class="nav-icon">😊</span>My Mood</a></li>
+      <li><a href="{{ url_for('senior_vitals') }}" class="{% if request.endpoint=='senior_vitals' %}active{% endif %}"><span class="nav-icon">🫀</span>Vitals</a></li>
+      <li><a href="{{ url_for('senior_sleep') }}" class="{% if request.endpoint=='senior_sleep' %}active{% endif %}"><span class="nav-icon">😴</span>Sleep</a></li>
+      <li><a href="{{ url_for('senior_activity') }}" class="{% if request.endpoint=='senior_activity' %}active{% endif %}"><span class="nav-icon">🏃</span>Activity</a></li>
+      <li><a href="{{ url_for('senior_games') }}" class="{% if request.endpoint=='senior_games' %}active{% endif %}"><span class="nav-icon">🎮</span>Brain Games</a></li>
+      <li><a href="{{ url_for('senior_profile') }}" class="{% if request.endpoint=='senior_profile' %}active{% endif %}"><span class="nav-icon">👤</span>Profile</a></li>
+    {% elif session.get('role') == 'caregiver' %}
+      <li><a href="{{ url_for('caregiver_dashboard') }}" class="{% if request.endpoint=='caregiver_dashboard' %}active{% endif %}"><span class="nav-icon">🏠</span>Dashboard</a></li>
+      <li><a href="{{ url_for('caregiver_link_patient') }}" class="{% if request.endpoint=='caregiver_link_patient' %}active{% endif %}"><span class="nav-icon">🔗</span>Link Senior</a></li>
+      <li><a href="{{ url_for('caregiver_add_medication') }}" class="{% if request.endpoint=='caregiver_add_medication' %}active{% endif %}"><span class="nav-icon">💊</span>Add Medication</a></li>
+    {% elif session.get('role') == 'doctor' %}
+      <li><a href="{{ url_for('doctor_dashboard') }}" class="{% if request.endpoint=='doctor_dashboard' %}active{% endif %}"><span class="nav-icon">🏠</span>Dashboard</a></li>
+      <li><a href="{{ url_for('doctor_link_patient') }}" class="{% if request.endpoint=='doctor_link_patient' %}active{% endif %}"><span class="nav-icon">🔗</span>Add Patient</a></li>
+    {% endif %}
+  </ul>
+
+  <a href="{{ url_for('logout') }}" class="sidebar-logout">
+    <span class="nav-icon">🚪</span>Logout
+  </a>
+</nav>
+
+<div class="main-wrap">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <button class="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+    <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+    <div class="topbar-right">
+      <div class="text-resizer">
+        <button onclick="changeTextSize(-1)" title="Decrease Text Size">A-</button>
+        <button onclick="changeTextSize(0)" title="Reset Text Size">A</button>
+        <button onclick="changeTextSize(1)" title="Increase Text Size">A+</button>
+      </div>
+      <div class="notif-bell" id="notifBell" onclick="toggleNotifPanel()">
+        🔔
+        <span class="notif-badge" id="notifBadge" style="display:none">0</span>
+      </div>
+      <div class="notif-panel" id="notifPanel" style="display:none">
+        <div class="np-header">
+          <span>Notifications</span>
+          <button onclick="markAllRead()">Mark all read</button>
+        </div>
+        <div id="notifList"><p class="np-empty">Loading...</p></div>
+      </div>
+      <div class="topbar-time" id="topbarTime"></div>
+    </div>
+  </header>
+
+  <!-- FLASH MESSAGES -->
+  <div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  <!-- PAGE CONTENT -->
+  <main class="page-content">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+<main>{% block auth_content %}{% endblock %}</main>
+{% endif %}
+
+{% if session.get('role') == 'senior' %}
+<!-- Sticky SOS Button -->
+<button class="sticky-sos" onclick="triggerStickySOS()" id="stickySosBtn">
+  <span class="sticky-sos-icon">🚨</span>
+  <span class="sticky-sos-text">SOS</span>
+</button>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

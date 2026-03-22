@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Vitals — ElderCare{% endblock %}
+{% block page_title %}🫀 Health Vitals{% endblock %}
+{% block content %}
+<div class="page-grid-2">
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>Log Your Vitals</h3></div>
+    <form method="POST" class="vitals-form">
+      <div class="vitals-grid">
+        <div class="form-group vital-input">
+          <label><span class="vi-icon">🫀</span>Heart Rate (bpm)</label>
+          <input type="number" name="heart_rate" placeholder="e.g. 72" min="30" max="200" class="big-input">
+        </div>
+        <div class="form-group vital-input">
+          <label><span class="vi-icon">🩸</span>Blood Pressure (Systolic)</label>
+          <input type="number" name="bp_sys" placeholder="e.g. 120" min="60" max="250" class="big-input">
+        </div>
+        <div class="form-group vital-input">
+          <label><span class="vi-icon">🩸</span>Blood Pressure (Diastolic)</label>
+          <input type="number" name="bp_dia" placeholder="e.g. 80" min="40" max="150" class="big-input">
+        </div>
+        <div class="form-group vital-input">
+          <label><span class="vi-icon">🫁</span>SpO₂ (%)</label>
+          <input type="number" name="spo2" placeholder="e.g. 98" min="70" max="100" class="big-input">
+        </div>
+        <div class="form-group vital-input">
+          <label><span class="vi-icon">🌡️</span>Temperature (°C)</label>
+          <input type="number" name="temperature" placeholder="e.g. 36.6" step="0.1" min="34" max="42" class="big-input">
+        </div>
+      </div>
+      <button type="submit" class="btn-primary">Save Vitals</button>
+    </form>
+  </div>
+
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>📊 Vitals History</h3></div>
+    <canvas id="vitalsChart" height="200"></canvas>
+    <div class="vitals-log-list">
+      {% for v in logs %}
+      <div class="vital-log-row">
+        <span class="vlr-date">{{ v['timestamp'][:16] }}</span>
+        <span class="vlr-val">🫀 {{ v['heart_rate'] or '—' }} bpm</span>
+        <span class="vlr-val">🩸 {{ v['bp_systolic'] or '—' }}/{{ v['bp_diastolic'] or '—' }}</span>
+        <span class="vlr-val">🫁 {{ v['spo2'] or '—' }}%</span>
+        <span class="vlr-val">🌡️ {{ v['temperature'] or '—' }}°C</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const vitalsData = {{ logs | tojson if logs else '[]' }};
+const labels = vitalsData.slice().reverse().map(v => v.timestamp ? v.timestamp.slice(5,10) : '');
+const hrData  = vitalsData.slice().reverse().map(v => v.heart_rate);
+const bpData  = vitalsData.slice().reverse().map(v => v.bp_systolic);
+new Chart(document.getElementById('vitalsChart'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Heart Rate', data: hrData, borderColor: '#f43f5e', backgroundColor: 'rgba(244,63,94,0.1)', tension: 0.4 },
+      { label: 'BP Systolic', data: bpData, borderColor: '#4f9cf9', backgroundColor: 'rgba(79,156,249,0.1)', tension: 0.4 }
+    ]
+  },
+  options: { plugins: { legend: { labels: { color: '#e8eaf0' } } }, scales: { x: { ticks: { color: '#7a8099' } }, y: { ticks: { color: '#7a8099' } } } }
+});
+</script>
+{% endblock %}

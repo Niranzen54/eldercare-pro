@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Sleep — ElderCare{% endblock %}
+{% block page_title %}😴 Sleep Tracker{% endblock %}
+{% block content %}
+<div class="page-grid-2">
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>Log Last Night's Sleep</h3></div>
+    <form method="POST" class="sleep-form">
+      <div class="form-group"><label>🌙 Bedtime</label><input type="time" name="bedtime" value="22:00" required class="big-input"></div>
+      <div class="form-group"><label>☀️ Wake Time</label><input type="time" name="waketime" value="06:30" required class="big-input"></div>
+      <div class="form-group">
+        <label>Sleep Quality</label>
+        <div class="quality-scale">
+          {% for q, label in [(1,'Poor'),(2,'Fair'),(3,'Okay'),(4,'Good'),(5,'Excellent')] %}
+          <label class="quality-opt"><input type="radio" name="quality" value="{{ q }}" {{ 'checked' if q==3 }}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-group"><label>Notes (optional)</label><textarea name="notes" placeholder="Any sleep issues? (e.g. woke up multiple times)" rows="2"></textarea></div>
+      <button type="submit" class="btn-primary">Log Sleep</button>
+    </form>
+  </div>
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>📊 Sleep History (14 days)</h3></div>
+    <canvas id="sleepChart" height="200"></canvas>
+    <div class="sleep-log-list">
+      {% for s in logs %}
+      <div class="sleep-row">
+        <span class="sr-date">{{ s['log_date'] }}</span>
+        <span class="sr-dur">{{ s['duration_hours']|round(1) if s['duration_hours'] else '—' }} hrs</span>
+        <span class="sr-qual">{{ ['','😫','😕','😐','😌','😴'][s['quality'] or 3] }} {{ ['','Poor','Fair','Okay','Good','Excellent'][s['quality'] or 3] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const sl = {{ logs | tojson if logs else '[]' }};
+new Chart(document.getElementById('sleepChart'), {
+  type:'bar',
+  data:{
+    labels: sl.slice().reverse().map(s=>s.log_date||''),
+    datasets:[{label:'Hours Slept', data: sl.slice().reverse().map(s=>s.duration_hours||0), backgroundColor:'rgba(124,106,245,0.6)', borderColor:'#7c6af5', borderWidth:1}]
+  },
+  options:{plugins:{legend:{labels:{color:'#e8eaf0'}}},scales:{x:{ticks:{color:'#7a8099'}},y:{ticks:{color:'#7a8099'}, min:0, max:12}}}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Add Patient — ElderCare{% endblock %}
+{% block page_title %}🔗 Add Patient{% endblock %}
+{% block content %}
+<div class="form-page-card">
+  <div class="link-icon">🩺</div>
+  <h2>Add a Patient</h2>
+  <p>Enter the senior patient's phone number to link their health records to your clinical portal.</p>
+  <form method="POST" class="form-card">
+    <div class="form-group">
+      <label>Patient's Registered Phone Number</label>
+      <input type="tel" name="phone" placeholder="Enter patient's phone number" required class="big-input">
+    </div>
+    <div class="demo-hint">💡 Demo: Use <strong>9876543210</strong> (Rajesh Kumar)</div>
+    <div class="form-row">
+      <button type="submit" class="btn-primary">Link Patient →</button>
+      <a href="{{ url_for('doctor_dashboard') }}" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

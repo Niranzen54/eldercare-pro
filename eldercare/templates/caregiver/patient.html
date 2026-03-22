@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ patient['name'] }} — ElderCare{% endblock %}
+{% block page_title %}📋 {{ patient['name'] }}'s Health Report{% endblock %}
+{% block content %}
+<!-- TOP METRICS -->
+<div class="metrics-strip">
+  <div class="metric-card"><div class="metric-icon">💊</div><div class="metric-body"><div class="metric-val">{{ adherence }}%</div><div class="metric-label">Medication Adherence</div></div></div>
+  <div class="metric-card"><div class="metric-icon">😊</div><div class="metric-body"><div class="metric-val">{{ ['','😢','😔','😐','🙂','😄'][moods[0]['score']] if moods else '—' }}</div><div class="metric-label">Latest Mood</div></div></div>
+  {% if vitals %}
+  <div class="metric-card"><div class="metric-icon">🫀</div><div class="metric-body"><div class="metric-val">{{ vitals[0]['heart_rate'] or '—' }}</div><div class="metric-label">Heart Rate (bpm)</div></div></div>
+  <div class="metric-card"><div class="metric-icon">🩸</div><div class="metric-body"><div class="metric-val">{{ vitals[0]['bp_systolic'] or '—' }}/{{ vitals[0]['bp_diastolic'] or '—' }}</div><div class="metric-label">Blood Pressure</div></div></div>
+  {% endif %}
+</div>
+
+<div class="dashboard-grid">
+  <!-- MOOD TREND -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>😊 Mood Trend (14 days)</h3></div>
+    <canvas id="moodChart" height="160"></canvas>
+  </div>
+
+  <!-- VITALS TREND -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>🫀 Vitals Trend</h3></div>
+    <canvas id="vitalsChart" height="160"></canvas>
+  </div>
+
+  <!-- MEDICATIONS -->
+  <div class="dash-card">
+    <div class="dash-card-header">
+      <h3>💊 Medications</h3>
+      <a href="{{ url_for('caregiver_add_medication') }}" class="card-link">+ Add Med</a>
+    </div>
+    {% if meds %}
+    <div class="med-list-compact">
+      {% for m in meds %}
+      <div class="mlc-item">
+        <span class="mlc-name">{{ m['name'] }}</span>
+        <span class="mlc-dose">{{ m['dosage'] }}</span>
+        <span class="mlc-sched">{{ m['schedule'].title() }}</span>
+        <span class="status-badge {{ 'status-taken' if m['taken_today'] else 'status-pending' }}">{{ 'Taken ✓' if m['taken_today'] else 'Pending' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">No medications added yet. <a href="{{ url_for('caregiver_add_medication') }}">Add one →</a></div>
+    {% endif %}
+  </div>
+
+  <!-- SLEEP SUMMARY -->
+  <div class="dash-card">
+    <div class="dash-card-header"><h3>😴 Sleep (7 days)</h3></div>
+    {% if sleep %}
+    <div class="sleep-summary-list">
+      {% for s in sleep %}
+      <div class="ssl-row">
+        <span class="ssl-date">{{ s['log_date'] }}</span>
+        <span class="ssl-dur">{{ s['duration_hours']|round(1) if s['duration_hours'] else '—' }} hrs</span>
+        <span class="ssl-qual">{{ ['','😫','😕','😐','😌','😴'][s['quality'] or 3] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">No sleep data logged.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const moodsData = {{ moods_json | safe }};
+const moodLabels = moodsData.slice().reverse().map(m=>m.date?m.date.slice(5):'');
+const moodScores = moodsData.slice().reverse().map(m=>m.score||0);
+new Chart(document.getElementById('moodChart'), {
+  type:'line',
+  data:{labels:moodLabels, datasets:[{label:'Mood Score', data:moodScores, borderColor:'#a78bfa', backgroundColor:'rgba(167,139,250,0.15)', tension:0.4, fill:true, pointBackgroundColor:'#a78bfa'}]},
+  options:{plugins:{legend:{labels:{color:'#e8eaf0'}}},scales:{x:{ticks:{color:'#7a8099'}},y:{min:0,max:5,ticks:{color:'#7a8099'}}}}
+});
+
+const vitalsRaw = {{ vitals | tojson if vitals else '[]' }};
+const vl = vitalsRaw.slice().reverse().map(v=>v.timestamp?v.timestamp.slice(5,10):'');
+new Chart(document.getElementById('vitalsChart'),{
+  type:'line',
+  data:{labels:vl, datasets:[
+    {label:'HR',data:vitalsRaw.slice().reverse().map(v=>v.heart_rate),borderColor:'#f43f5e',backgroundColor:'rgba(244,63,94,0.1)',tension:0.4},
+    {label:'BP Sys',data:vitalsRaw.slice().reverse().map(v=>v.bp_systolic),borderColor:'#4f9cf9',backgroundColor:'rgba(79,156,249,0.1)',tension:0.4}
+  ]},
+  options:{plugins:{legend:{labels:{color:'#e8eaf0'}}},scales:{x:{ticks:{color:'#7a8099'}},y:{ticks:{color:'#7a8099'}}}}
+});
+</script>
+{% endblock %}
